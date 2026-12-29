@@ -10,6 +10,7 @@ import { RaceManager } from './race.js';
 import { HUD } from './hud.js';
 import { Menu } from './menu.js';
 import { AudioEngine } from './audio.js';
+import { headdriveInput } from './headdrive/bridge';
 
 // ---------------------------------------------------------------------------------------------
 // Error isolation: one failing subsystem must never freeze the loop. Log once per error type.
@@ -467,7 +468,7 @@ function simulate(w, dt) {
   // player input (always drain the controller so edge-triggered presses don't queue up)
   if (racing && player) {
     let raw = null;
-    if (input) raw = safe('input.getInput', () => input.getInput());
+    if (input) raw = safe('input.getInput', () => headdriveInput.getInput(input));
     if (input) safe('input.pause', () => input.consumePressed && input.consumePressed('pause'));
     playerInput = raw || NEUTRAL;
     if (debug.autopilot && !w.playerAI && !player.controlsLocked) {
@@ -564,6 +565,8 @@ window.__game = {
   get world() { return world; },
   get mods() { return mods; },
   audio, hud, menu, renderer, camera, bus,
+  inputController: () => input,
+  pause,
   startRace: (s = {}) => startRace({ ...lastSettings, ...s }),
   goToTitle,
   skipIntro: () => beginCountdown(),
