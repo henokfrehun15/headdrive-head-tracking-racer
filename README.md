@@ -1,6 +1,20 @@
-# Turbo Kart Rally
+# HeadDrive — head-controlled browser kart racing
 
-**An arcade kart racer in the spirit of Mario Kart, built entirely with Three.js. Every mesh, texture, sound effect and music track is generated in code at load time. There are no asset files and no build step.**
+This project adapts the original Turbo Kart Rally directly. The original game's procedural graphics, track, kart physics, collisions, AI, items and race loop remain in place; a local MediaPipe face tracker provides continuous head-tilt driving through its existing input boundary.
+
+## Run
+
+From the project directory, run `npm ci` followed by `npm run dev`, then open the local Vite URL (normally `http://localhost:5173`). Head control requires permission for the user's webcam on `localhost` or a production **HTTPS** site. Choose **Head tracking**, allow the camera and complete the neutral calibration; keyboard/gamepad and touch control remain available.
+
+Build and run automated checks with `npm run build`, `npm test` and `npm run test:browser`. See [Installation](docs/INSTALLATION.md), [game evaluation](docs/GAME_EVALUATION.md), [architecture](docs/ARCHITECTURE.md), [hardware test checklist](docs/TESTING.md) and [third-party license notices](THIRD_PARTY_NOTICES.md). Hardware/device compatibility is **not** claimed until manually verified; the automated webcam uses a fake camera.
+
+The upstream Turbo Kart Rally original is preserved on `main`; HeadDrive implementation is on `feature/headdrive-integration`. The original game is MIT © 2026 BridgeMind. Preserve [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md) when redistributing.
+
+---
+
+# Original Turbo Kart Rally project documentation (upstream version)
+
+**An original arcade kart racer built with Three.js.** The upstream standalone source generated procedural meshes, track, sound effects and music; the HeadDrive integration additionally bundles React, the local Face Landmarker model/WASM and Three.js.
 
 The whole game was produced by five Claude Opus 5.5 sub-agents working in parallel from a single prompt, without a single follow-up question. The prompt is reproduced below.
 
@@ -40,46 +54,58 @@ The orchestrating agent wrote an architecture contract first ([ARCHITECTURE.md](
 
 ## Features
 
-- **Eight racers**, each with their own hat, look and stats for speed, acceleration, handling and weight: Blaze, Zippy, Bella, Toadly, Rex, Grumbo, Koopz and Dotty.
-- **Palm Cove Circuit**, about 2.1 km, with a long start straight, sweepers, an S-bend, a bridge over a lagoon, a hairpin, 8 boost pads, 2 jump ramps and 30 item boxes.
-- **Arcade handling** with hop, drift, three-stage mini-turbo, a rocket start, trick boosts off ramps, off-road slowdown, wall bumps and kart-to-kart collisions resolved by weight.
-- **Eight items**: mushroom, triple mushroom, banana, green shell, homing red shell, star, lightning and blue shell. Item odds are weighted by race position.
-- **AI drivers** that follow a racing line, drift on corners, dodge hazards, use items tactically and rubber-band toward the player.
-- **Fully synthesised audio**: engine, drift and item sounds, and a sequenced chiptune soundtrack with separate menu and race music that speeds up on the final lap.
-- **Effects**: pooled drift sparks, boost flames, dust, star sparkles, explosions, confetti and speed lines, with bloom.
-- **Presentation**: live demo race behind the title screen, intro flyover, 3-2-1-GO with start lights, position and lap HUD, item roulette, minimap, speedometer, final-lap and wrong-way banners, results screen.
 
 ## Controls
-
-| Action | Keyboard | Gamepad |
-| --- | --- | --- |
-| Accelerate | W or Up | A or right trigger |
-| Brake / reverse | S or Down | B or left trigger |
-| Steer | A and D, or Left and Right | Left stick |
-| Hop / drift | Space | RB or X |
-| Use item | E, X or Left Shift | LB or Y |
-| Look back | C | Click either stick |
-| Pause | Esc or P | Start |
-| Mute | M | |
+The original game itself uses original procedural racer characters/art and describes itself as a genre homage. HeadDrive retains that game's attribution and MIT license; it does not add third-party franchise art. The bundled MediaPipe task model and WASM package are separately licensed; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+| Action | Keyboard | Gamepad | Head tracking | Touch |
+| --- | --- | --- | --- | --- |
+| Accelerate | W or Up | A or right trigger | Tilt down | Hold GO |
+| Brake / reverse | S or Down | B or left trigger | Tilt up | Hold BRAKE |
+| Steer | A and D, or Left and Right | Left stick | Tilt shoulder left/right | ◀ / ▶ |
+| Hop / drift | Space | RB or X | Hold DRIFT button | DRIFT button |
+| Use item | E, X or Left Shift | LB or Y | Tap USE ITEM button | USE ITEM button |
+| Look back | C | Click either stick | — | — |
+| Pause | Esc or P | Start | Tap II | — |
+| Mute | M | — | — | — |
 
 Hold drift through a corner. Sparks turn blue, then orange, then purple. Release for a bigger boost the longer you held it. Hold accelerate as the countdown reaches GO for a rocket start.
 
+In head and touch modes, the on-screen **DRIFT** button is held through a corner and released to trigger the earned boost; tap **USE ITEM** to activate your current item.
+
 ## Run it locally
 
-There is no build step. Serve the folder with any static server:
+Install, start, build and test the HeadDrive Vite application:
 
 ```bash
-git clone https://github.com/bridge-mind/turbo-kart-rally.git
-cd turbo-kart-rally
-python3 -m http.server 8080
+npm ci
+npm run dev
+npm test
+npm run test:browser
+npm run build
 ```
 
-Then open http://localhost:8080. Three.js r170 is loaded from jsDelivr through an import map, so an internet connection is needed.
+Open the localhost URL printed by Vite. Head tracking requires local camera permission from a secure origin (`localhost` in development or HTTPS in a deployment). The original branch `main` contains the unmodified upstream game, which used a CDN import map; the HeadDrive branch bundles Three.js locally through npm.
 
 ## Project layout
 
 ```
 turbo-kart-rally/
+├── DEVELOPMENT_PROGRESS.md   HeadDrive implementation, verification and next steps
+├── THIRD_PARTY_NOTICES.md    Upstream MIT and bundled-runtime/model notices
+├── playwright.config.ts      Local Chromium end-to-end browser tests
+├── public/
+│   ├── mediapipe/wasm/       Bundled client-side MediaPipe inference runtime
+│   ├── models/               Locally served Face Landmarker task model
+│   ├── manifest.webmanifest   Installable-app metadata
+│   └── sw.js                 Same-origin shell/assets offline cache
+├── src/headdrive/            React UI, camera, Face Landmarker, controls and mapping
+├── src/main.tsx              Vite/React entry; boots the preserved original game
+├── tests/
+│   ├── controls.test.ts      Unit and mocked-camera tests
+│   └── browser/              Real-Chromium app and fake-camera integration tests
+├── package.json              HeadDrive build, test and development scripts
+├── tsconfig.json             Strict TypeScript application/test configuration
+├── vite.config.ts            Bundled Three.js and Vitest test-runner configuration
 ├── index.html            entry page and import map
 ├── ARCHITECTURE.md       contract the five sub-agents built against
 ├── src/
@@ -105,6 +131,7 @@ turbo-kart-rally/
 ```
 
 Open `window.__game` in the browser console for debug hooks such as `startRace()`, `toFinalLap()`, `finishPlayer()` and `debug.autopilot = true`.
+Open `window.__headdrive` to inspect the shared head/keyboard/touch input adapter during local debugging. Camera privacy and connection diagnostics remain visible in the in-game HeadDrive panel.
 
 ## Screenshots
 
