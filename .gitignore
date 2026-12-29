@@ -2,3 +2,7 @@
 node_modules/
 .playwright-mcp/
 *.log
+dist/
+test-results/
+playwright-report/
+*.tsbuildinfo
