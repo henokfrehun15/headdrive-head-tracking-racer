@@ -1,0 +1,69 @@
+.hd-skill-controls {
+  position: absolute;
+  left: 50%;
+  bottom: 26px;
+  display: flex;
+  gap: 10px;
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
+
+.hd-skill-controls button {
+  display: grid;
+  min-width: 92px;
+  min-height: 48px;
+  place-content: center;
+  gap: 3px;
+  border: 1px solid rgba(255, 255, 255, .3);
+  border-radius: 14px;
+  background: rgba(15, 18, 23, .82);
+  color: #f4f3ef;
+  font-size: 11px;
+  font-weight: 850;
+  letter-spacing: .5px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+}
+
+.hd-skill-controls button:active {
+  border-color: #b8f271;
+  background: rgba(184, 242, 113, .32);
+  transform: translateY(1px);
+}
+
+.hd-skill-controls small {
+  color: #b8f271;
+  font: 8px "SFMono-Regular", Consolas, monospace;
+  letter-spacing: .8px;
+}
+
+.hd-skill-item {
+  background: rgba(99, 82, 155, .8) !important;
+}
+
+@media (max-width: 720px) {
+  .hd-skill-controls {
+    bottom: 91px;
+    gap: 7px;
+  }
+
+  .hd-skill-controls button {
+    min-width: 78px;
+    min-height: 42px;
+    border-radius: 12px;
+    font-size: 9px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .hd-skill-controls {
+    bottom: 12px;
+  }
+
+  .hd-skill-controls button {
+    min-width: 72px;
+    min-height: 38px;
+  }
+}

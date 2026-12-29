@@ -125,7 +125,7 @@ export function createEnvironment(scene, renderer, root, L) {
   scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff0d8, 2.8);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(1024, 1024);
   const SH = 75;
   Object.assign(sun.shadow.camera, { left: -SH, right: SH, top: SH, bottom: -SH, near: 1, far: 600 });
   sun.shadow.camera.updateProjectionMatrix();
@@ -133,7 +133,7 @@ export function createEnvironment(scene, renderer, root, L) {
   sun.shadow.normalBias = 0.04;
   scene.add(sun);
   scene.add(sun.target);
-  const texel = (SH * 2) / 2048;
+  const texel = (SH * 2) / 1024;
   function setShadowFocus(v) {
     if (!v || !isFinite(v.x)) return;
     const fx = Math.round(v.x / texel) * texel, fz = Math.round(v.z / texel) * texel;
