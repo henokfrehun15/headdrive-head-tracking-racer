@@ -32,7 +32,10 @@ function safe(tag, fn) {
 const canvas = document.getElementById('game-canvas');
 const uiRoot = document.getElementById('ui-root');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+const MAX_PIXEL_RATIO = Math.min(window.devicePixelRatio || 1, 1.5);
+const RENDER_QUALITY_LEVELS = [...new Set([MAX_PIXEL_RATIO, Math.min(MAX_PIXEL_RATIO, 1.25), Math.min(MAX_PIXEL_RATIO, 1), Math.min(MAX_PIXEL_RATIO, 0.8)])];
+let renderQualityIndex = 0;
+renderer.setPixelRatio(RENDER_QUALITY_LEVELS[renderQualityIndex]);
 renderer.setSize(window.innerWidth, window.innerHeight, false);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
@@ -47,7 +50,7 @@ const fallbackScene = new THREE.Scene();
 fallbackScene.background = new THREE.Color(0x2a6fdb);
 
 const composer = new EffectComposer(renderer);
-composer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+composer.setPixelRatio(RENDER_QUALITY_LEVELS[renderQualityIndex]);
 composer.setSize(window.innerWidth, window.innerHeight);
 const renderPass = new RenderPass(fallbackScene, camera);
 composer.addPass(renderPass);
@@ -65,17 +68,43 @@ function onResize() {
 }
 window.addEventListener('resize', onResize);
 
+// Reduce GPU work when sustained frame times are high; cautiously restore quality after recovery.
+let frameTimeAverage = 1 / 60;
+let qualityCheckElapsed = 0;
+let lastQualityChange = 0;
+function updateRenderQuality(frameSeconds) {
+  const sample = Math.min(Math.max(frameSeconds, 0), 0.1);
+  frameTimeAverage += (sample - frameTimeAverage) * 0.08;
+  qualityCheckElapsed += sample;
+  if (qualityCheckElapsed < 2) return;
+  qualityCheckElapsed = 0;
+  const now = performance.now();
+  let nextIndex = renderQualityIndex;
+  if (frameTimeAverage > 0.024 && renderQualityIndex < RENDER_QUALITY_LEVELS.length - 1) nextIndex++;
+  else if (frameTimeAverage < 0.016 && renderQualityIndex > 0 && now - lastQualityChange > 10000) nextIndex--;
+  if (nextIndex === renderQualityIndex) return;
+  renderQualityIndex = nextIndex;
+  lastQualityChange = now;
+  const ratio = RENDER_QUALITY_LEVELS[renderQualityIndex];
+  renderer.setPixelRatio(ratio);
+  composer.setPixelRatio(ratio);
+  renderer.setSize(window.innerWidth, window.innerHeight, false);
+  composer.setSize(window.innerWidth, window.innerHeight);
+}
+
 // ---------------------------------------------------------------------------------------------
 // Modules from other agents are loaded dynamically so a broken file degrades instead of killing the game.
 // ---------------------------------------------------------------------------------------------
 const mods = {};
 async function loadModules() {
   const specs = {
-    track: './track.js', kart: './kart.js', ai: './ai.js', input: './input.js',
-    items: './items.js', effects: './effects.js', models: './models.js', camera: './camera.js',
+    track: () => import('./track.js'), kart: () => import('./kart.js'),
+    ai: () => import('./ai.js'), input: () => import('./input.js'),
+    items: () => import('./items.js'), effects: () => import('./effects.js'),
+    models: () => import('./models.js'), camera: () => import('./camera.js'),
   };
-  await Promise.all(Object.entries(specs).map(async ([k, p]) => {
-    try { mods[k] = await import(p); } catch (e) { console.error(`[main] failed to load ${p}`, e); }
+  await Promise.all(Object.entries(specs).map(async ([k, load]) => {
+    try { mods[k] = await load(); } catch (e) { console.error(`[main] failed to load ${k}`, e); }
   }));
 }
 
@@ -509,6 +538,7 @@ function simulate(w, dt) {
 function frame() {
   requestAnimationFrame(frame);
   const rawDt = clock.getDelta();
+  updateRenderQuality(rawDt);
   const dt = Math.min(rawDt, 1 / 30);
   safe('menu.update', () => menu.update(rawDt, resultsShown ? 'results' : state));
 
